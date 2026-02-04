@@ -4,13 +4,25 @@ const mongoose = require("mongoose");
 const path = require("path");
 const Chat = require('./models/chat.js');
 const methodOverride = require("method-override");
+
 //const { read } = require("fs");
 
+const ejsLayouts = require('express-ejs-layouts');
 app.set("views",path.join(__dirname,"views"));
 app.set("view engine","ejs");
+//
+app.use(ejsLayouts);
+//
+app.set('layout', 'layouts/boilerplate');
+//
 app.use(express.static(path.join(__dirname,"public")));
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"))
+const session = require("express-session")
+const passport = require("passport")
+const LocalStrategy = require("passport-local")
+const User = require("./models/user.js")
+const userRouter = require("./routes/user.js")
 
 let chat1 = new Chat({
     from: "harsh",
@@ -34,6 +46,32 @@ async function main(){
 app.get("/",(req,res)=>{
     res.send("servver working");
 })
+
+const sessionOptions = {
+    secret: "mysecretcode",
+    resave: false,
+    saveUninitialized: true
+}
+app.use(session(sessionOptions));
+app.use(passport.initialize());
+app.use(passport.session())
+passport.use(new LocalStrategy(User.authenticate()))
+passport.serializeUser(User.serializeUser());
+passport.deserializeUser(User.deserializeUser());
+
+app.get("/demouser", async(req,res)=>{
+    let fakeUser = new User({
+        email: "user@123",
+        username: "delta-student"
+    })
+    let registeredUser = await User.register(fakeUser,"helloworld")
+    res.send(registeredUser)
+})
+
+app.use("/",userRouter)
+
+
+
 
 // index route
 
@@ -93,6 +131,14 @@ app.delete("/chats/:id", async (req,res)=>{
     console.log(deletedchat);
     res.redirect("/chats");
 })
+
+//
+
+app.get('/signup', (req, res) => {
+    res.render('users/signup', { title: 'Signup' });
+});
+
+//
 
 
 app.listen(8080,(err)=>{
